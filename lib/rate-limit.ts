@@ -21,7 +21,7 @@ export function createLimiter({ max, windowMs }: { max: number; windowMs: number
   };
 }
 
-/** Best-effort client IP behind a reverse proxy (Coolify/Traefik set x-forwarded-for). */
+/** Best-effort client IP behind a reverse proxy (Railway sets x-forwarded-for). */
 export function clientIp(h: Headers): string {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }

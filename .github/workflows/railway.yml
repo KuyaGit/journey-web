@@ -1,0 +1,64 @@
+name: CI & Deploy to Railway
+
+# Pull requests: lint + build only.
+# Push to main (or a manual run): lint + build, then Railway builds the Dockerfile and deploys it.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per branch at a time. A newer push cancels a run still in progress.
+concurrency:
+  group: railway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint & build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # Also type-checks. Secrets aren't needed: they're only read at runtime.
+      - name: Build
+        run: npm run build
+
+  deploy:
+    name: Deploy to Railway
+    needs: ci
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    environment: production
+    env:
+      # Project token, scoped to the Railway environment to deploy to (Project settings → Tokens).
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Uploads the repo; Railway builds it with the Dockerfile. --ci streams the build logs and
+      # fails this job if the build fails.
+      - name: Deploy
+        run: railway up --ci --service "${{ vars.RAILWAY_SERVICE }}"

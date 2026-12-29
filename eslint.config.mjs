@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skill scripts (CommonJS tooling), not app code.
+    ".agents/**",
+    ".claude/**",
   ]),
 ]);
 
