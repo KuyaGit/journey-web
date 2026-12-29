@@ -14,6 +14,7 @@ import { unmatchableWarnings } from "@/lib/leaders/matching";
 import { pendingChanges } from "@/lib/leaders/changes";
 import { reviewState } from "@/lib/leaders/review";
 import { GENDER_LABELS, LIFE_STAGE_LABELS } from "@/lib/leaders/schema";
+import { whatsAppLink } from "@/lib/phone";
 import { ActionButton } from "./action-button";
 import { Avatar } from "./avatar";
 import { Icon } from "./icons";
@@ -340,6 +341,16 @@ export function LeaderModal({
                         <Icon name="phone" className="h-4 w-4 shrink-0 text-muted" />
                         <span className="min-w-0 flex-1 truncate">{leader.leaderContact.phone}</span>
                         <CopyButton value={leader.leaderContact.phone} label="phone" />
+                        {whatsAppLink(leader.leaderContact.phone) && (
+                          <a
+                            href={whatsAppLink(leader.leaderContact.phone)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 text-xs font-medium text-muted underline-offset-4 hover:text-clay hover:underline"
+                          >
+                            WhatsApp
+                          </a>
+                        )}
                       </li>
                     )}
                   </ul>

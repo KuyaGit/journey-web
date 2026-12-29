@@ -3,7 +3,8 @@ FROM node:24-alpine AS base
 # Install dependencies only when needed
 FROM base AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
-RUN apk add --no-cache libc6-compat
+# git: Baileys pulls one dependency (libsignal) straight from GitHub.
+RUN apk add --no-cache libc6-compat git
 WORKDIR /app
 
 # Install dependencies based on the preferred package manager
@@ -45,6 +46,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 
 # Static assets: must be placed at .next/static so server.js can serve them
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Linked WhatsApp login (Baileys). Mount a persistent volume here in Coolify, or the QR has to be
+# scanned again after every deploy.
+RUN mkdir -p /app/.data/whatsapp-auth && chown -R nextjs:nodejs /app/.data
+ENV WHATSAPP_AUTH_DIR=/app/.data/whatsapp-auth
 
 USER nextjs
 

@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Linked WhatsApp login (Baileys). Secret: never commit.
+/.data

@@ -4,7 +4,7 @@ import { card } from "@/components/admin/ui";
 import { contactEmailExists, listLifeGroupLeaderOptions } from "@/lib/hygraph/leaders";
 import { listTagOptions } from "@/lib/hygraph/tags";
 import { verifyInvite } from "@/lib/invites/token";
-import { addInviteTag, requestHumanCheck, submitInvite } from "./actions";
+import { addInviteTag, requestHumanCheck, checkInvitePhone, submitInvite } from "./actions";
 
 function Notice({ icon, title, children }: { icon: IconName; title: string; children: React.ReactNode }) {
   return (
@@ -89,6 +89,7 @@ export default async function LeaderInvitePage({ params }: { params: Promise<{ t
         hobbyOptions={hobbyOptions}
         interestOptions={interestOptions}
         addTag={addInviteTag.bind(null, token)}
+        checkPhone={checkInvitePhone.bind(null, token)}
       />
     </div>
   );

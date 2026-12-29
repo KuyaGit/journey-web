@@ -17,9 +17,21 @@ import { uploadFormImage } from "@/lib/leaders/image";
 import { lifeGroupLeaderError } from "@/lib/leaders/life-group";
 import { reviewState } from "@/lib/leaders/review";
 import { parseLeaderForm } from "@/lib/leaders/schema";
+import { normalizePhone } from "@/lib/phone";
+import { whatsAppError } from "@/lib/whatsapp/check";
+import type { PhoneCheckResult } from "@/lib/whatsapp/types";
 import type { AddTagResult, TagKind } from "@/lib/leaders/tags";
 
 export type SaveState = { errors?: string[] } | undefined;
+
+/** Checks that the number has WhatsApp, for instant feedback in the form. Save checks again. */
+export async function checkAdminPhone(rawPhone: string): Promise<PhoneCheckResult> {
+  await requireAdmin();
+  const phone = normalizePhone(String(rawPhone));
+  if (!phone) return { ok: false, error: "Enter a valid phone number, e.g. 0917 123 4567." };
+  const error = await whatsAppError(phone);
+  return error ? { ok: false, error } : { ok: true, phone };
+}
 
 /** Saves a DRAFT only. Nothing reaches the app until an admin approves (publishes) it. */
 export async function saveLeader(
@@ -35,6 +47,13 @@ export async function saveLeader(
   if (!parsed.ok) return { errors: parsed.errors };
 
   try {
+    // A new or changed number must have WhatsApp. An unchanged one was checked when it was saved.
+    const stored = id ? normalizePhone((await getLeader(id))?.leaderContact?.phone) : null;
+    if (stored !== parsed.value.phone) {
+      const phoneError = await whatsAppError(parsed.value.phone);
+      if (phoneError) return { errors: [phoneError] };
+    }
+
     const lglError = await lifeGroupLeaderError(parsed.value, id);
     if (lglError) return { errors: [lglError] };
 

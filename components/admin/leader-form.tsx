@@ -16,6 +16,8 @@ import {
 } from "@/lib/leaders/schema";
 import type { AdminLeader } from "@/lib/hygraph/leaders";
 import type { HumanChallenge } from "@/lib/human-check";
+import { normalizePhone } from "@/lib/phone";
+import type { PhoneCheckResult } from "@/lib/whatsapp/types";
 import type { AddTagResult, TagKind } from "@/lib/leaders/tags";
 import { HumanCheck } from "./human-check";
 import { Icon } from "./icons";
@@ -23,6 +25,7 @@ import { LoadingOverlay } from "./loading-overlay";
 import { ImageCropper } from "./image-cropper";
 import { LeaderPicker } from "./leader-picker";
 import { TagSelect } from "./tag-select";
+import { WhatsAppVerify } from "./whatsapp-verify";
 import { btnGhost, btnPrimary, card, inputCls, labelCls } from "./ui";
 
 type Props = {
@@ -41,6 +44,8 @@ type Props = {
   interestOptions: string[];
   /** Saves a new hobby/interest in Hygraph (published for admins, a draft from the public invite). */
   addTag: (kind: TagKind, name: string) => Promise<AddTagResult>;
+  /** Checks that the phone number has WhatsApp. Saving needs it unless the number is unchanged. */
+  checkPhone: (phone: string) => Promise<PhoneCheckResult>;
 };
 
 const GROUP_LABELS: Record<Gender, string> = {
@@ -140,10 +145,12 @@ export function LeaderForm({
   hobbyOptions,
   interestOptions,
   addTag,
+  checkPhone,
 }: Props) {
   const invite = variant === "invite";
   const [state, formAction, pending] = useActionState<SaveState, FormData>(action, undefined);
   const [verified, setVerified] = useState(!humanCheck);
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [name, setName] = useState(leader?.name ?? initialName ?? "");
   const [slug, setSlug] = useState(leader?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!!leader);
@@ -167,7 +174,7 @@ export function LeaderForm({
       // when the server returns a validation error.
       onSubmit={(e) => {
         e.preventDefault();
-        if (!verified) return;
+        if (!verified || !phoneVerified) return;
         const data = new FormData(e.currentTarget);
         startTransition(() => formAction(data));
       }}
@@ -427,10 +434,13 @@ export function LeaderForm({
               className={`${inputCls} ${lockedEmail ? "bg-cream text-muted" : ""}`}
             />
           </label>
-          <label className={labelCls}>
-            Phone
-            <input name="phone" defaultValue={leader?.leaderContact?.phone ?? ""} className={inputCls} />
-          </label>
+          <WhatsAppVerify
+            label={invite ? "Your WhatsApp number *" : "WhatsApp number *"}
+            defaultValue={leader?.leaderContact?.phone ?? ""}
+            verifiedPhone={normalizePhone(leader?.leaderContact?.phone)}
+            checkPhone={checkPhone}
+            onChange={setPhoneVerified}
+          />
         </div>
       </Section>
 
@@ -449,8 +459,14 @@ export function LeaderForm({
             </Link>
           )}
           <button
-            disabled={pending || !verified}
-            title={!verified ? "Tick “I'm not a robot” first" : undefined}
+            disabled={pending || !verified || !phoneVerified}
+            title={
+              !phoneVerified
+                ? "Enter a phone number that has WhatsApp first"
+                : !verified
+                  ? "Tick “I'm not a robot” first"
+                  : undefined
+            }
             className={btnPrimary}
           >
             {invite ? "Send for review" : "Save draft"}

@@ -4,7 +4,7 @@ import { LeaderForm } from "@/components/admin/leader-form";
 import { PageHeader } from "@/components/admin/ui";
 import { listLifeGroupLeaderOptions } from "@/lib/hygraph/leaders";
 import { listTagOptions } from "@/lib/hygraph/tags";
-import { addTagAction, saveLeader } from "../actions";
+import { addTagAction, checkAdminPhone, saveLeader } from "../actions";
 
 export default async function NewLeaderPage() {
   await requireAdmin();
@@ -33,6 +33,7 @@ export default async function NewLeaderPage() {
         hobbyOptions={hobbyOptions}
         interestOptions={interestOptions}
         addTag={addTagAction}
+        checkPhone={checkAdminPhone}
       />
     </div>
   );

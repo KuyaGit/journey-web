@@ -13,7 +13,7 @@ import { PageHeader, Pill, btnRose, card } from "@/components/admin/ui";
 import { PendingChanges } from "@/components/admin/pending-changes";
 import { pendingChanges } from "@/lib/leaders/changes";
 import { reviewState } from "@/lib/leaders/review";
-import { addTagAction, approveAction, saveLeader } from "../actions";
+import { addTagAction, checkAdminPhone, approveAction, saveLeader } from "../actions";
 
 export default async function EditLeaderPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -75,6 +75,7 @@ export default async function EditLeaderPage({ params }: { params: Promise<{ id:
           hobbyOptions={hobbyOptions}
           interestOptions={interestOptions}
           addTag={addTagAction}
+          checkPhone={checkAdminPhone}
         />
         <aside className="space-y-5 lg:sticky lg:top-8">
           <div className={`${card} flex items-center gap-4 p-4`}>

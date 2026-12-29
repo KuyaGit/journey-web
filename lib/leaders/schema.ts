@@ -1,3 +1,5 @@
+import { normalizePhone } from "@/lib/phone";
+
 // Enum API IDs are case sensitive and shared with the mobile app. Do not rename.
 export const GENDERS = ["male", "female", "lgbtqia"] as const;
 export const LIFE_STAGES = [
@@ -165,10 +167,14 @@ export function parseLeaderForm(
   const stageRaw = String(fd.get("lifeStages") ?? "");
   const memberRaw = String(fd.get("memberCount") ?? "").trim();
   const lifeGroupLeaderId = String(fd.get("lifeGroupLeader") ?? "").trim();
+  const phoneRaw = String(fd.get("phone") ?? "").trim();
+  const phone = normalizePhone(phoneRaw);
 
   if (!name) errors.push("Name is required.");
   if (!slug) errors.push("Slug is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("A valid contact email is required.");
+  if (!phoneRaw) errors.push("A WhatsApp phone number is required.");
+  else if (!phone) errors.push("Enter a valid phone number, e.g. 0917 123 4567 or +63 917 123 4567.");
   if (!genderRaw) errors.push("Please choose a gender.");
   else if (!isLeaderGender(genderRaw)) errors.push("Please choose Male or Female.");
   if (!stageRaw) errors.push("Please choose your life stage.");
@@ -220,7 +226,8 @@ export function parseLeaderForm(
       languages: list(fd.get("languages")),
       memberCount,
       email,
-      phone: String(fd.get("phone") ?? "").trim(),
+      // Valid here: the check above returns early otherwise. Always stored as E.164.
+      phone: phone as string,
     },
   };
 }

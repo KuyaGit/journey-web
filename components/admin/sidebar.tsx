@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; icon: IconName; match: (p: string) => 
   },
   { href: "/admin/leaders/new", label: "New leader", icon: "plus", match: (p) => p === "/admin/leaders/new" },
   { href: "/admin/invites", label: "Invite leaders", icon: "qr", match: (p) => p.startsWith("/admin/invites") },
+  { href: "/admin/whatsapp", label: "WhatsApp check", icon: "phone", match: (p) => p.startsWith("/admin/whatsapp") },
 ];
 
 function Brand() {

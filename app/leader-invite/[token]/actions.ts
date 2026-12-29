@@ -11,6 +11,9 @@ import { verifyInvite } from "@/lib/invites/token";
 import { uploadFormImage } from "@/lib/leaders/image";
 import { lifeGroupLeaderError } from "@/lib/leaders/life-group";
 import { parseLeaderForm, slugify } from "@/lib/leaders/schema";
+import { normalizePhone } from "@/lib/phone";
+import { whatsAppError } from "@/lib/whatsapp/check";
+import type { PhoneCheckResult } from "@/lib/whatsapp/types";
 import type { AddTagResult, TagKind } from "@/lib/leaders/tags";
 import { clientIp, createLimiter } from "@/lib/rate-limit";
 
@@ -24,6 +27,9 @@ const challengeLimiter = createLimiter({ max: 120, windowMs: 60 * 60 * 1000 });
 // New hobbies/interests typed on the public form, per IP.
 const tagLimiter = createLimiter({ max: 30, windowMs: 60 * 60 * 1000 });
 
+// Every lookup goes through the linked WhatsApp account. Too many can get it banned, so keep this tight.
+const phoneCheckLimiter = createLimiter({ max: 20, windowMs: 60 * 60 * 1000 });
+
 const INVALID = "This invite link is no longer valid. Ask your admin for a new one.";
 const EXPIRED = "This QR code has expired. Ask your admin for a new one.";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,6 +41,23 @@ export async function requestHumanCheck(token: string): Promise<HumanChallenge |
   if (challengeLimiter.isBlocked(ip)) return null;
   challengeLimiter.fail(ip);
   return issueHumanCheck();
+}
+
+/** Checks that the number has WhatsApp, for instant feedback. Submit checks again. Valid invite only. */
+export async function checkInvitePhone(token: string, rawPhone: string): Promise<PhoneCheckResult> {
+  const claims = await verifyInvite(token);
+  if (claims.status === "expired") return { ok: false, error: EXPIRED };
+  if (claims.status === "invalid") return { ok: false, error: INVALID };
+
+  const phone = normalizePhone(String(rawPhone));
+  if (!phone) return { ok: false, error: "Enter a valid phone number, e.g. 0917 123 4567." };
+
+  const ip = clientIp(await headers());
+  if (phoneCheckLimiter.isBlocked(ip)) return { ok: false, error: "Too many checks. Please try again later." };
+  phoneCheckLimiter.fail(ip);
+
+  const error = await whatsAppError(phone);
+  return error ? { ok: false, error } : { ok: true, phone };
 }
 
 /**
@@ -68,6 +91,10 @@ export async function submitInvite(token: string, _prev: SaveState, formData: Fo
 
   const parsed = parseLeaderForm(formData);
   if (!parsed.ok) return { errors: parsed.errors };
+
+  // The number must have a WhatsApp account. Cached, so this is instant after the form's own check.
+  const phoneError = await whatsAppError(parsed.value.phone);
+  if (phoneError) return { errors: [phoneError] };
 
   // Gender and life stage are required by parseLeaderForm, which also sets who the leader serves.
 
