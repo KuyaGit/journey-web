@@ -70,7 +70,7 @@ function FullScreenQr({ svg, expiresAt, onClose }: { svg: string; expiresAt: Dat
   );
 }
 
-export function InviteForm() {
+export function InviteForm({ registerLink }: { registerLink: string }) {
   const [state, action, pending] = useActionState<InviteState, FormData>(createInviteAction, undefined);
   const result = state && "link" in state ? state : null;
 
@@ -260,6 +260,31 @@ export function InviteForm() {
           </div>
         </section>
       )}
+
+
+      <section className={`${card} space-y-4 p-5 sm:p-6`}>
+        <div>
+          <h2 className="font-display text-xl text-clay">Permanent registration link</h2>
+          <p className="text-sm text-muted">
+            Always open, and also linked from the landing page. Anyone can register with it, and every
+            registration waits for your approval under{" "}
+            <Link href="/admin/leaders" className="font-medium text-rose-deep underline underline-offset-2">
+              Leaders &rarr; Pending review
+            </Link>
+            .
+          </p>
+        </div>
+        <div className="break-all rounded-xl border border-sand bg-cream px-3.5 py-3 font-mono text-xs text-clay">
+          {registerLink}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton value={registerLink} label="Copy link" />
+          <CopyButton
+            value={`Hi! You can register as a Life Group leader using this link:\n${registerLink}`}
+            label="Copy message"
+          />
+        </div>
+      </section>
 
       {full && result && expiresAt && !expired && (
         <FullScreenQr svg={result.svg} expiresAt={expiresAt} onClose={() => setFull(false)} />
