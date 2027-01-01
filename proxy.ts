@@ -3,8 +3,8 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/token";
 
 // Host-based routing (one app, two audiences):
-//   admin.<domain>            -> admin area + leader invite form only
-//   <domain> / other hosts    -> landing site only (/admin and /leader-invite are 404)
+//   admin.<domain>            -> admin area + leader invite form + open leader registration
+//   <domain> / other hosts    -> landing site + open leader registration (/admin and /leader-invite are 404)
 // This decides what a host SHOWS. It is not the security boundary: admin pages still require
 // a valid session (requireAdmin in lib/auth/dal.ts), and Host headers can be forged.
 const ADMIN_SUBDOMAIN = "admin";
@@ -32,6 +32,8 @@ export async function proxy(request: NextRequest) {
   const onAdminHost = isAdminHost(hostOf(request));
   const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
   const isInvitePath = pathname === "/leader-invite" || pathname.startsWith("/leader-invite/");
+  // The always-open leader sign-up linked from the landing page. Served on both hosts.
+  const isRegisterPath = pathname === "/leader-register" || pathname.startsWith("/leader-register/");
 
   if (!onAdminHost) {
     // Landing host. In development plain localhost stays unrestricted so /admin is reachable.
@@ -45,12 +47,13 @@ export async function proxy(request: NextRequest) {
 
   // Admin host: never serve the landing site here.
   const signedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!isAdminPath && !isInvitePath) {
+  if (!isAdminPath && !isInvitePath && !isRegisterPath) {
     return redirectTo(request, signedIn ? "/admin/leaders" : "/admin/login");
   }
 
   // Optimistic, cookie-only check. Real authorization is requireAdmin() in lib/auth/dal.ts.
-  // The invite form is public by design (its token is the credential) and so is /admin/login.
+  // The invite form is public by design (its token is the credential), and so are /admin/login and
+  // the open registration form.
   const needsSession = isAdminPath && pathname !== "/admin/login";
   if (needsSession && !signedIn) return redirectTo(request, "/admin/login");
 

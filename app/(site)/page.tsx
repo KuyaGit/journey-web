@@ -5,6 +5,7 @@ import { SeedCycleSection } from "@/components/sections/seed-cycle";
 import { FeatureGrid } from "@/components/sections/feature-grid";
 import { GamificationSection } from "@/components/sections/gamification";
 import { VolumesGrid } from "@/components/sections/volumes-grid";
+import { LeaderCta } from "@/components/sections/leader-cta";
 import { FaqSection } from "@/components/sections/faq";
 import { DownloadCta } from "@/components/sections/download-cta";
 import { softwareApplicationJsonLd } from "@/lib/jsonld";
@@ -30,6 +31,7 @@ export default function HomePage() {
       <FeatureGrid />
       <GamificationSection />
       <VolumesGrid />
+      <LeaderCta />
       <FaqSection />
       <DownloadCta />
     </>
